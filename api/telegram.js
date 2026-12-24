@@ -17,6 +17,14 @@ async function kirimPanjang(chat,teks){
     await tg('sendMessage',{chat_id:chat,text:teks.slice(i,i+3500)});
   }
 }
+async function ambilOwners(){
+  try{return await db('bot_owners?select=*&order=created_at.asc')}catch{return[]}
+}
+async function isOwner(id){
+  if(String(id)===OWNER) return true;
+  let rows=await ambilOwners();
+  return rows.some(r=>String(r.chat_id)===String(id));
+}
 async function ambilIdch(){
   const rows=await db('idch?select=*&limit=10000');
   return {tabel:'idch',rows};
@@ -60,6 +68,11 @@ Panel kendali akun, absen & database IDCH.
 /kuota username 500
 /role username admin
 
+👑 <b>OWNER BOT</b> (khusus owner utama)
+/addowner 123456789 nama
+/delowner 123456789
+/listowner — daftar owner bot
+
 🗂 <b>DATABASE IDCH</b>
 /listidch — total & jumlah per member
 /listidch username — IDCH punya member
@@ -83,7 +96,7 @@ export default async function handler(req,res){
     let u=req.body||{};
     if(u.callback_query){
       let cb=u.callback_query;
-      if(String(cb.from.id)!==OWNER) return res.json({ok:true});
+      if(!(await isOwner(cb.from.id))) return res.json({ok:true});
       let [jenis,id]=String(cb.data||'').split(':');
       let status=jenis==='absen_ok'?'disetujui':'ditolak';
       let [row]=await db('absen?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({status})});
@@ -95,14 +108,40 @@ export default async function handler(req,res){
     let msg=u.message;
     if(!msg||!msg.text) return res.json({ok:true});
     let chat=msg.chat.id;
-    if(String(msg.from.id)!==OWNER){
-      await tg('sendMessage',{chat_id:chat,text:'Bot ini khusus Owner MARGA XVNTROY.'});
+    let pengirim=String(msg.from.id);
+    let utama=pengirim===OWNER;
+    if(!(await isOwner(pengirim))){
+      await tg('sendMessage',{chat_id:chat,text:'Bot ini khusus Owner MARGA XVNTROY.\n\nID Telegram kamu: '+pengirim+'\nKirim ID itu ke owner utama kalau mau diangkat jadi owner.'});
       return res.json({ok:true});
     }
     let p=msg.text.trim().split(/\s+/);
     let cmd=p[0].toLowerCase().split('@')[0];
     if(cmd==='/start'||cmd==='/help'){
       await tg('sendMessage',{chat_id:chat,text:HELP,parse_mode:'HTML',disable_web_page_preview:true});
+    }else if(cmd==='/addowner'||cmd==='/delowner'||cmd==='/listowner'){
+      if(!utama){
+        await tg('sendMessage',{chat_id:chat,text:'❌ Perintah ini khusus owner utama.'});
+        return res.json({ok:true});
+      }
+      if(cmd==='/listowner'){
+        let rows=await ambilOwners();
+        await tg('sendMessage',{chat_id:chat,text:'👑 OWNER BOT\n\n1. '+OWNER+' (owner utama)\n'+(rows.map((r,i)=>`${i+2}. ${r.chat_id}${r.nama?' — '+r.nama:''}`).join('\n')||'Belum ada owner tambahan')});
+      }else{
+        let target=(p[1]||'').replace(/[^0-9]/g,'');
+        if(!target){await tg('sendMessage',{chat_id:chat,text:'Format:\n/addowner 123456789 nama\n/delowner 123456789\n\nOrangnya chat bot ini dulu, nanti ID-nya muncul.'});return res.json({ok:true});}
+        if(target===OWNER){await tg('sendMessage',{chat_id:chat,text:'Itu owner utama, gak bisa diubah.'});return res.json({ok:true});}
+        if(cmd==='/addowner'){
+          let nama=p.slice(2).join(' ')||'';
+          let cek=await db('bot_owners?chat_id=eq.'+target+'&select=chat_id');
+          if(cek.length){await tg('sendMessage',{chat_id:chat,text:'ID '+target+' udah jadi owner.'});return res.json({ok:true});}
+          await db('bot_owners',{method:'POST',body:JSON.stringify({chat_id:target,nama})});
+          await tg('sendMessage',{chat_id:chat,text:'👑 Owner baru ditambahin\nID: '+target+(nama?'\nNama: '+nama:'')+'\n\nSekarang dia bisa /buat akun dan semua perintah owner.'});
+          await tg('sendMessage',{chat_id:target,text:'👑 Kamu diangkat jadi Owner MARGA XVNTROY.\nKetik /start buat liat menu.'}).catch(()=>{});
+        }else{
+          let rows=await db('bot_owners?chat_id=eq.'+target,{method:'DELETE'});
+          await tg('sendMessage',{chat_id:chat,text:rows.length?'🗑 Owner '+target+' dicabut, dia gak bisa akses bot lagi.':'ID '+target+' bukan owner.'});
+        }
+      }
     }else if(cmd==='/syncidch'){
       let total=await syncGithub();
       await tg('sendMessage',{chat_id:chat,text:`✅ GitHub ke-sync ulang\nChannel.json sekarang ${total} ID, sama kayak database`});
