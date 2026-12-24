@@ -4,9 +4,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;font-family:'Inter',sans-serif;-webkit-tap-highlight-color:transparent}
-body{margin:0;color:#111;padding:0 14px 118px;font-size:15px;line-height:1.55;min-height:100vh;background:#a855f7}
-body:before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(circle,#ffffff55 1.5px,transparent 1.6px) 0 0/18px 18px,url('bg.jpg') center/cover no-repeat}
-.topbar{margin:0 -14px 18px;padding:20px 16px 16px;background:repeating-linear-gradient(-45deg,#a855f7 0 26px,#9333ea 26px 52px);border-bottom:4px solid #111;box-shadow:0 5px 0 #111;text-align:center}
+body{margin:0;color:#111;padding:0 14px 118px;font-size:15px;line-height:1.55;min-height:100vh;background:#a855f7;overflow-x:hidden}
+body:before{content:'';position:fixed;inset:-8%;z-index:-2;background:url('bg.jpg') center/cover no-repeat;animation:bgGerak 22s ease-in-out infinite alternate;will-change:transform}
+@keyframes bgGerak{
+ 0%{transform:scale(1) translate(0,0) rotate(0deg)}
+ 33%{transform:scale(1.13) translate(-2.5%,1.5%) rotate(.6deg)}
+ 66%{transform:scale(1.08) translate(2%,-2%) rotate(-.6deg)}
+ 100%{transform:scale(1.16) translate(0,2.5%) rotate(0deg)}
+}
+body:after{content:'';position:fixed;inset:-50% 0 0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#ffffffcc 1.6px,transparent 1.7px) 0 0/90px 90px,radial-gradient(circle,#f0abfcbb 2.2px,transparent 2.3px) 45px 60px/140px 140px,radial-gradient(circle,#facc15aa 1.4px,transparent 1.5px) 20px 110px/110px 110px;animation:bintangNaik 14s linear infinite}
+@keyframes bintangNaik{from{transform:translateY(0)}to{transform:translateY(33.333%)}}
+.topbar{margin:0 -14px 18px;padding:20px 16px 16px;background:repeating-linear-gradient(-45deg,#a855f7 0 26px,#9333ea 26px 52px);background-size:200% 200%;animation:garisJalan 6s linear infinite;border-bottom:4px solid #111;box-shadow:0 5px 0 #111;text-align:center}
+@keyframes garisJalan{from{background-position:0 0}to{background-position:74px 0}}
 .topbar b{font-family:'Bangers';font-size:44px;font-weight:400;letter-spacing:2px;color:#fff;text-shadow:3px 3px 0 #111,-1.5px -1.5px 0 #111,1.5px -1.5px 0 #111,-1.5px 1.5px 0 #111;display:inline-block;animation:goyang 2.4s ease-in-out infinite}
 @keyframes goyang{0%,100%{transform:rotate(-1.5deg) scale(1)}50%{transform:rotate(1.5deg) scale(1.05)}}
 .topbar small{display:block;color:#f5d0fe;font-size:11px;letter-spacing:5px;font-weight:700;text-shadow:1.5px 1.5px 0 #111}
